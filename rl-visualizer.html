@@ -4,6 +4,7 @@
 
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="preconnect" href="https://fonts.gstatic.com">
     <link href="https://fonts.googleapis.com/css2?family=Spartan:wght@500;700&display=swap" rel="stylesheet">
     <link href="rl-visualizer.css" rel="stylesheet">
@@ -66,11 +67,15 @@
 
         </div>
 
+        <div id="data-notice" role="status" aria-live="polite">
+            <span id="data-notice-text"></span>
+        </div>
+
         <div class="control-frame" id="scene-frame">
 
             <div class="frame-content scene-content">
 
-                <svg width="100" height="100" viewBox="-135 -40 270 50" id="stage-shadow" xmlns="http://www.w3.org/2000/svg" style="pointer-events: none">
+                <svg width="100" height="100" viewBox="-135 -80 270 100" id="stage-shadow" xmlns="http://www.w3.org/2000/svg" style="pointer-events: none">
 
                     <mask id="pendulum-shadow">
                         <rect class="pole" x="-12.5" y="-55" width="5" height="65" style="fill: white; stroke: none" transform-origin="-10 10" />
@@ -87,7 +92,7 @@
 
                 </svg>
 
-                <svg width="100" height="100" viewBox="-135 -40 270 50" id="stage-svg" xmlns="http://www.w3.org/2000/svg">
+                <svg width="100" height="100" viewBox="-135 -80 270 100" id="stage-svg" xmlns="http://www.w3.org/2000/svg">
 
                     <defs>
                         <linearGradient id="slider-gradient" x1="0" y1="0" x2="0" y2="1">
@@ -294,7 +299,7 @@
 
             <div class="frame-content">
 
-                <p class="panel-title"> telemetry </p>
+                <p class="panel-title"> simulation telemetry </p>
                 <div id="telemetry-container" class="panel-container"> </div>
 
             </div>
@@ -312,7 +317,7 @@
 
             <div class="frame-content">
 
-                <p class="panel-title"> score per generation </p>
+                <p class="panel-title"> training score by generation </p>
                 <div id="score-container" class="panel-container"> </div>
 
             </div>

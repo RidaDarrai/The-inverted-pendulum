@@ -4,41 +4,13 @@ let containerScale = 1;
 
 function fitContainerToScreen() {
 
-    containerScale = Math.min(
-        1,
-        window.innerHeight * 0.9 / container.offsetHeight,
-        window.innerWidth  * 0.9 / container.offsetWidth
-    );
-
-    container.style.transform = `scale(${containerScale})`;
+    containerScale = 1;
+    container.style.transform = "none";
 }
 
-function freezePanelRows() {
-
-    const rows = Array.from( container.children )
-        .sort( ( a, b ) => a.offsetTop - b.offsetTop )
-        .map( el => {
-
-            const style  = getComputedStyle( el );
-            const margin = parseFloat( style.marginTop ) + parseFloat( style.marginBottom );
-
-            if( !el.classList.contains( "control-frame" ) )
-                return ( el.offsetHeight + margin ) + "px";
-
-            const content = el.querySelector( ".frame-content" );
-            const height  = ( content ? content.offsetHeight : el.offsetHeight )
-                          + ( el.offsetHeight - el.clientHeight );
-
-            return ( height + margin ) + "px";
-        });
-
-    container.style.gridTemplateRows = rows.join( " " );
-}
-
-freezePanelRows();
 fitContainerToScreen();
 window.addEventListener( "resize", fitContainerToScreen );
-document.fonts?.ready.then( () => { freezePanelRows(); fitContainerToScreen(); } );
+document.fonts?.ready.then( fitContainerToScreen );
 
 
 document.querySelectorAll( ".control-frame" ).forEach( frame => {
@@ -214,4 +186,4 @@ document.querySelectorAll( ".border-resize" ).forEach( handle => {
 
 
 if( typeof window !== "undefined" )
-    ( window.RL ||= {} ).panels = { fitContainerToScreen, freezePanelRows };
+    ( window.RL ||= {} ).panels = { fitContainerToScreen };

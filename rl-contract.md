@@ -17,7 +17,8 @@ Everything else is a new file. Never edit files owned by another task (§9).
 ## 2. Design DNA (match existing page exactly)
 
 - Font: `'Spartan', sans-serif` (Google Fonts link in page head)
-- Page bg `AliceBlue`; `#container` width 45rem, scaled by `fitContainerToScreen()`
+- Page bg `AliceBlue`; `#container` uses a responsive three-column dashboard grid on desktop
+  and a stacked layout on narrow screens; it is not scaled to fit the viewport
 - Frame = `.control-frame` > `.frame-content`: bg `rgba(255,255,255,0.65)`,
   border `0.25rem solid #DDECFB`, radius `1.5rem`,
   shadow `0 0.4rem 1.2rem rgba(99,135,167,0.15)`, `margin-bottom: 1.5rem`,
@@ -44,7 +45,7 @@ DOM ids later tasks wire:
 - badges: `#badge-row` → `#badge-status` (`#status-mode`, `#status-speed`),
   `#badge-training` (`#training-gen`, `#training-best`),
   `#badge-pop` (`#pop-alive`, `#pop-mean`)
-- `#scene-frame`: SVG `#stage-svg` (pendulum scene copy, viewBox `-135 -40 270 50`),
+- `#scene-frame`: SVG `#stage-svg` (pendulum scene copy, viewBox `-135 -80 270 100`),
   `#ruler` (ticks −2.4 … 2.4 m), `#ghost-canvas` (absolute overlay)
 - `#controls-frame`: `#mode-toggle` (`.mode-btn[data-mode=replay|live]`),
   `#agents-slider` (0..10 → index into `AGENT_PRESETS`), `#agents-input` (1..1000),
@@ -55,8 +56,9 @@ DOM ids later tasks wire:
   `#score-frame` → `#score-container`
 - `#title-row` > `#back-button` + `#title`: mirror of the pendulum page title
   (same size, font, location) with a circular back link to
-  `inverted-pendulum.html` on the left. Data-load failures only log to the
-  console — the old `#data-notice` banner was removed.
+  `inverted-pendulum.html` on the left.
+- `#data-notice` > `#data-notice-text`: visible explanation when the static JSON
+  artifacts cannot be loaded, including the `file://` serving requirement.
 
 T1 ships no-op stubs (correct exports, empty bodies) for every `js/*.js` module so
 the page runs with zero console errors before other tasks land.
@@ -137,7 +139,8 @@ if (typeof module !== "undefined") module.exports = { <name> };
 - `RL.nnviz` — `init()`, `setPolicy(policyJson)`,
   `update(obs4, {action, probs, activations})`
 - `RL.charts` — `initScore()`, `initTelemetry()`,
-  `pushScore({x, best, mean})`, `pushTelemetry({t, speed, theta})`, `reset()`
+  `setTrainingData(generations)`, `pushTelemetry({t, speed, theta})`,
+  `reset()` (clears telemetry while preserving training scores)
 - `RL.sources` — factories return
   `source = { start(cfg), tick(dtSec) → batch|null, info(), stop() }`
   with `cfg = {agents, stochastic, episodeId}` and

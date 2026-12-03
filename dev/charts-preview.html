@@ -136,12 +136,14 @@
     let t = 0;
     let frames = 0;
     let fpsT = performance.now();
+    const generations = [];
 
     function tickScore() {
         gen++;
         const best = Math.min( 480, 480 * ( 1 - Math.exp( -gen / 15 ) ) + ( rng() - 0.5 ) * 4 );
         const mean = Math.max( 0, best * ( 0.86 + 0.1 * rng() ) );
-        RL.charts.pushScore( { x: gen, best: best, mean: mean } );
+        generations.push( { gen: gen, best: best, mean: mean } );
+        RL.charts.setTrainingData( generations );
         genEl.textContent = String( gen );
     }
 
@@ -167,6 +169,8 @@
         RL.charts.reset();
         gen = 0;
         t = 0;
+        generations.length = 0;
+        RL.charts.setTrainingData( generations );
         genEl.textContent = "0";
         tEl.textContent = "0.0";
     } );

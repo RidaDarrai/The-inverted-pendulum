@@ -71,9 +71,8 @@
 
     function measure() {
         if( !container || !canvas || !svg ) return false;
-        const rect = container.getBoundingClientRect();
-        const w = Math.round( rect.width ) || 640;
-        const h = Math.round( rect.height ) || 320;
+        const w = Math.round( container.clientWidth ) || 640;
+        const h = Math.round( container.clientHeight ) || 320;
         const ratio = typeof window !== "undefined" && window.devicePixelRatio ? window.devicePixelRatio : 1;
         W = w;
         H = h;

@@ -15,38 +15,47 @@ body {
 #background {
     display: grid;
     background-color: AliceBlue;
-    width: 100vw;
-    height: 100vh;
-    overflow: hidden;
+    width: 100%;
+    min-height: 100vh;
+    height: auto;
+    overflow: visible;
     justify-self: center;
-    align-self: center;
+    align-self: start;
     justify-content: center;
-    align-content: center;
+    align-content: start;
+    padding: 1.5rem 0;
 }
 
 #container {
     justify-self: center;
-    align-self: center;
-    width: 45rem;
-    grid-template-columns: 45rem;
-    height: min-content;
+    align-self: start;
+    width: min(74rem, calc(100vw - 3rem));
+    min-height: 0;
     display: grid;
-    align-items: center;
-    transform: scale(1);
+    grid-template-columns: minmax(0, 1.08fr) minmax(17rem, 0.82fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto auto;
+    grid-template-areas:
+        "title title title"
+        "badges badges badges"
+        "notice notice notice"
+        "scene controls telemetry"
+        "scene network score";
+    gap: 1rem;
+    align-items: stretch;
+    transform: none;
 }
 
 #title-row {
-    grid-row: 1;
-    grid-column: 1;
+    grid-area: title;
     justify-self: center;
     display: flex;
     align-items: center;
-    gap: 2rem;
-    transform: translateY(-1rem);
+    gap: 0.75rem;
+    transform: none;
 }
 
 #title {
-    font-size: 3.5rem;
+    font-size: clamp(2rem, 3vw, 2.5rem);
     white-space: nowrap;
     color: #8CBCE5;
 }
@@ -79,12 +88,12 @@ button, #back-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 5.25rem;
-    height: 5.25rem;
-    min-width: 5.25rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    min-width: 2.75rem;
     padding: 0;
     border-radius: 50%;
-    font-size: 1.8rem;
+    font-size: 1.2rem;
     font-weight: 700;
     -webkit-text-stroke: 0.1rem currentColor;
     opacity: 1;
@@ -108,24 +117,25 @@ button:focus, #back-button:focus {
 /* ---------- badges ---------- */
 
 #badge-row {
-    grid-column: 1;
+    grid-area: badges;
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     align-items: flex-start;
-    gap: 1rem;
-    margin-bottom: 1.5rem;
+    gap: 0.65rem;
+    margin-bottom: 0;
 }
 
 .control-frame.badge {
-    min-width: 10rem;
-    min-height: 3.4rem;
+    min-width: 8rem;
+    min-height: 3rem;
     margin-bottom: 0;
 }
 
 .badge .frame-content {
     width: auto;
-    padding: 0.6rem 1.2rem;
+    flex: 0 0 auto;
+    padding: 0.4rem 0.8rem;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -146,7 +156,7 @@ button:focus, #back-button:focus {
 }
 
 .badge-caption {
-    font-size: 0.8rem;
+    font-size: 0.65rem;
     font-weight: bold;
     text-transform: uppercase;
     letter-spacing: 0.14em;
@@ -154,7 +164,7 @@ button:focus, #back-button:focus {
 }
 
 .badge-value {
-    font-size: 1.6rem;
+    font-size: 1.1rem;
     font-weight: bold;
     color: #6387A7;
 }
@@ -167,15 +177,15 @@ button:focus, #back-button:focus {
 .control-frame {
     background-color: rgba(255, 255, 255, 0.65);
     border: 0.25rem solid #DDECFB;
-    border-radius: 1.5rem;
-    margin-bottom: 1.5rem;
+    border-radius: 1rem;
+    margin-bottom: 0;
     box-shadow: 0 0.4rem 1.2rem rgba(99, 135, 167, 0.15);
     position: relative;
     z-index: 1;
     cursor: grab;
     transform: translate(0px, 0px);
     overflow: hidden;
-    min-width: 18rem;
+    min-width: 0;
     min-height: 5rem;
     display: flex;
     align-items: center;
@@ -183,11 +193,35 @@ button:focus, #back-button:focus {
     justify-self: center;
 }
 
+.control-frame:not(.badge) {
+    width: 100%;
+    min-width: 0;
+    justify-self: stretch;
+}
+
 .frame-content {
     flex: 0 0 auto;
-    width: 36.5rem;
-    padding: 1.8rem 2rem;
+    width: 100%;
+    min-width: 0;
+    padding: 0.75rem;
     transform-origin: center center;
+}
+
+#data-notice {
+    display: none;
+    grid-area: notice;
+    min-width: 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid #E8C46D;
+    border-radius: 0.65rem;
+    background: #FFF9E8;
+    color: #5D4A1E;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+#data-notice.visible {
+    display: block;
 }
 
 .control-frame.dragging {
@@ -250,26 +284,36 @@ button:focus, #back-button:focus {
 /* ---------- scene frame ---------- */
 
 #scene-frame {
-    grid-column: 1;
+    grid-area: scene;
+    align-self: start;
+    justify-self: stretch;
+    width: 100%;
+    height: clamp(15rem, 32vh, 18rem);
+    min-height: 15rem;
+    margin-top: 4.5rem;
 }
 
 #scene-frame .frame-content {
-    width: 44rem;
+    width: 100%;
+    height: 100%;
+    padding: 0.75rem;
 }
 
 .scene-content {
     display: grid;
     position: relative;
-    padding-top: 1rem;
-    padding-bottom: 1.5rem;
+    align-content: center;
+    padding: 1rem;
 }
 
 #ghost-canvas {
-    position: absolute;
-    top: 0;
-    left: 0;
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: center;
+    align-self: center;
     width: 100%;
-    height: 100%;
+    height: auto;
+    aspect-ratio: 270 / 100;
     pointer-events: none;
 }
 
@@ -280,23 +324,32 @@ svg {
     pointer-events: none;
 }
 
-svg * {
+#stage-svg #rail,
+#stage-svg .pole {
     fill: #eee;
     stroke-width: 1;
     stroke: black;
+}
+
+#nn-container svg text,
+#telemetry-container svg text,
+#score-container svg text {
+    stroke: none;
 }
 
 #stage-shadow,
 #stage-svg {
     grid-column: 1;
     grid-row: 1;
-    height: 18rem;
+    height: auto;
+    aspect-ratio: 270 / 100;
 }
 
 #ruler {
     grid-column: 1;
     grid-row: 2;
-    height: 3rem;
+    height: auto;
+    aspect-ratio: 270 / 16;
 }
 
 #ruler line {
@@ -329,15 +382,15 @@ svg * {
 /* ---------- controls frame ---------- */
 
 #controls-frame {
-    grid-column: 1;
-    min-width: 30rem;
+    grid-area: controls;
+    min-width: 0;
 }
 
 #controls {
     width: 100%;
     display: grid;
-    grid-gap: 1rem;
-    grid-template-columns: 12rem auto 7rem;
+    grid-gap: 0.3rem;
+    grid-template-columns: 3.3rem minmax(0, 1fr) 2.8rem;
     align-items: center;
 }
 
@@ -362,7 +415,28 @@ svg * {
     grid-column: 1 / -1;
     display: flex;
     justify-content: center;
-    gap: 1rem;
+    gap: 0.5rem;
+}
+
+#mode-toggle button,
+#control-buttons button {
+    min-width: 0;
+    padding: 0.35rem 0.25rem;
+    font-size: 0.65rem;
+    white-space: nowrap;
+}
+
+#agents-input,
+#episode-select {
+    width: 100%;
+    min-width: 0;
+    padding: 0.45rem 0.35rem;
+    font-size: 0.75rem;
+}
+
+#episode-select {
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .mode-btn.active {
@@ -372,18 +446,37 @@ svg * {
 
 #speed-label,
 #step-readout {
-    font-size: 1rem;
+    font-size: 0.75rem;
     color: #6387A7;
     text-align: right;
     white-space: nowrap;
 }
 
+#controls .left {
+    font-size: 0.75rem;
+}
+
+#controls input[type="range"] {
+    height: 1.2rem;
+}
+
+#controls input[type="range"]::-webkit-slider-thumb {
+    width: 1.1rem;
+    height: 1.1rem;
+    margin-top: -0.3rem;
+}
+
+#controls input[type="range"]::-moz-range-thumb {
+    width: 1.1rem;
+    height: 1.1rem;
+}
+
 #control-buttons {
     grid-column: 1 / -1;
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     justify-content: center;
-    gap: 1rem;
+    gap: 0.35rem;
 }
 
 #episode-select {
@@ -405,6 +498,11 @@ svg * {
 #episode-select:focus {
     outline: none;
     border: 0.25rem solid #8AB1D6;
+}
+
+#controls #episode-select {
+    padding: 0.3rem 0.35rem;
+    font-size: 0.75rem;
 }
 
 input[type="number"] {
@@ -509,21 +607,167 @@ input[type=range]::-moz-range-track {
 #nn-frame,
 #telemetry-frame,
 #score-frame {
-    grid-column: 1;
+    min-width: 0;
 }
 
+#nn-frame { grid-area: network; }
+#telemetry-frame { grid-area: telemetry; }
+#score-frame { grid-area: score; }
+
 .panel-title {
-    font-size: 1.4rem;
+    font-size: 1rem;
     color: #8CBCE5;
     text-align: left;
     border-bottom: 0.15rem solid #DDECFB;
-    padding-bottom: 0.6rem;
-    margin-bottom: 1rem;
+    padding-bottom: 0.45rem;
+    margin-bottom: 0.65rem;
 }
 
 .panel-container {
     width: 100%;
-    min-height: 12rem;
+    height: clamp(7.5rem, 17vh, 11rem);
+    min-height: 7.5rem;
+    position: relative;
+}
+
+#nn-container {
+    height: clamp(8rem, 18vh, 12rem);
+    min-height: 8rem;
+}
+
+@media (max-width: 62rem) {
+    #container {
+        width: calc(100vw - 2rem);
+        min-height: 0;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-rows: auto;
+        grid-template-areas:
+            "title title"
+            "badges badges"
+            "notice notice"
+            "scene scene"
+            "controls telemetry"
+            "network score";
+    }
+
+    #scene-frame {
+        align-self: stretch;
+        height: auto;
+        min-height: 0;
+        margin-top: 0;
+    }
+}
+
+@media (max-width: 48rem) {
+    * {
+        touch-action: auto;
+    }
+
+    #background {
+        width: 100%;
+        padding: 1rem 0;
+    }
+
+    #container {
+        width: calc(100vw - 1.5rem);
+        max-width: 45rem;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "title"
+            "badges"
+            "notice"
+            "scene"
+            "controls"
+            "network"
+            "telemetry"
+            "score";
+    }
+
+    #title-row {
+        width: 100%;
+        justify-content: center;
+        gap: 0.65rem;
+        transform: none;
+    }
+
+    #title {
+        font-size: clamp(1.5rem, 7vw, 2rem);
+        white-space: nowrap;
+        text-align: center;
+    }
+
+    #back-button {
+        width: 2.75rem;
+        height: 2.75rem;
+        min-width: 2.75rem;
+        flex: 0 0 auto;
+    }
+
+    #badge-row {
+        width: 100%;
+        gap: 0.5rem;
+    }
+
+    .control-frame.badge {
+        flex: 1 1 7rem;
+        min-width: 0;
+    }
+
+    .badge .frame-content {
+        padding: 0.4rem 0.5rem;
+        gap: 0.25rem;
+    }
+
+    .badge-values {
+        gap: 0.4rem;
+    }
+
+    .badge-value {
+        font-size: clamp(0.9rem, 4vw, 1.05rem);
+    }
+
+    .control-frame.badge .resize-handle {
+        width: 0.8rem;
+        height: 0.8rem;
+    }
+
+    #scene-frame {
+        height: auto;
+        min-height: 0;
+    }
+
+    #controls {
+        grid-template-columns: 3.8rem minmax(0, 1fr) 3.4rem;
+        grid-gap: 0.55rem;
+    }
+
+    #controls .left {
+        font-size: 0.8rem;
+    }
+
+    #control-buttons {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+
+    #control-buttons button {
+        padding: 0.55rem 0.45rem;
+        font-size: 0.8rem;
+    }
+
+    #nn-container {
+        height: 15rem;
+    }
+
+    .panel-container {
+        height: 13rem;
+        min-height: 13rem;
+    }
+
+    .panel-title {
+        font-size: 1rem;
+    }
 }
 
 

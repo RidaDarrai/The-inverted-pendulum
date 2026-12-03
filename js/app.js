@@ -6,7 +6,6 @@
     const AGENT_PRESETS = [ 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1000 ];
     const BASE_STEPS_PER_SEC = 50;
     const MAX_EPISODE_STEPS = 500;
-    const SCORE_INTERVAL_MS = 100;
     const SPEED_BADGE_INTERVAL_MS = 200;
     const MEASURE_WINDOW_MS = 500;
     const SCRUBBER_MAX = 1000;
@@ -27,7 +26,6 @@
         appliedAgents: null,
         appliedSpeed: null,
         backendOffline: false,
-        lastScoreAt: 0,
         lastSpeedBadgeAt: 0,
         lastGlobalStep: null,
         measureStartedAt: 0,
@@ -177,8 +175,8 @@
         if ( nothingLoaded ) {
             const fileMode = typeof location !== "undefined" && location.protocol === "file:";
             showDataNotice( fileMode
-                ? "data/*.json cannot be fetched from file:// \u2014 serve this folder over HTTP (python -m http.server) and open rl-visualizer.html from there"
-                : "data/*.json could not be loaded \u2014 serve the folder containing this page over HTTP (python -m http.server)" );
+                ? "The included JSON data cannot be fetched from file://. From this project folder, run python -m http.server 8000, then open http://localhost:8000/rl-visualizer.html."
+                : "The RL JSON data could not be loaded. From this project folder, run python -m http.server 8000, then open http://localhost:8000/rl-visualizer.html." );
         } else {
             hideDataNotice();
         }
@@ -223,6 +221,7 @@
 
     function updateTrainingBadges( metrics ) {
         const generations = metrics && metrics.generations;
+        call( ns().charts, "setTrainingData", Array.isArray( generations ) ? generations : [] );
         if ( !generations || !generations.length ) return;
         const latest = generations[ generations.length - 1 ];
         setText( "training-gen", "gen " + latest.gen );
@@ -255,30 +254,6 @@
         }
     }
 
-    function pushScore( batch ) {
-        const now = Date.now();
-        if ( now - state.lastScoreAt < SCORE_INTERVAL_MS ) return;
-        state.lastScoreAt = now;
-
-        const population = batch.population;
-        if ( state.mode === "live" ) {
-            if ( !population ) return;
-            call( ns().charts, "pushScore", {
-                x: batch.globalStep,
-                best: Number( population.bestReturn ) || 0,
-                mean: Number( population.meanReturn ) || 0
-            } );
-            return;
-        }
-
-        const cumulative = clampNumber( batch.episodeProgress, 0, 1 ) * episodeLength();
-        call( ns().charts, "pushScore", {
-            x: batch.globalStep,
-            best: cumulative,
-            mean: cumulative
-        } );
-    }
-
     function onBatch( batch ) {
         if ( !batch ) return;
 
@@ -301,7 +276,6 @@
         updatePopulation( batch.population );
         updateStepReadout( batch );
         updateSpeedBadge( speed );
-        pushScore( batch );
     }
 
     function nearestAgentIndex( agents ) {
@@ -361,6 +335,7 @@
 
     function applyMode( mode ) {
         if ( mode !== "replay" && mode !== "live" ) return;
+        const changed = mode !== state.mode;
         state.mode = mode;
 
         const holder = byId( "mode-toggle" );
@@ -380,6 +355,7 @@
         if ( scrubber ) scrubber.disabled = !replayOnly;
 
         call( ns().player, "setMode", mode );
+        if( changed ) call( ns().charts, "reset" );
         setText( "step-readout", "0 / " + episodeLength() );
     }
 
@@ -401,6 +377,7 @@
 
     function resetPlayback() {
         call( ns().player, "reset" );
+        call( ns().charts, "reset" );
         const scrubber = byId( "scrubber" );
         if ( scrubber && state.mode === "replay" ) scrubber.value = "0";
         setText( "step-readout", "0 / " + episodeLength() );
@@ -415,6 +392,7 @@
 
         call( ns().player, "setEpisode", id );
         call( ns().player, "reset" );
+        call( ns().charts, "reset" );
 
         const scrubber = byId( "scrubber" );
         if ( scrubber ) scrubber.value = "0";

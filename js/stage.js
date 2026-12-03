@@ -11,23 +11,13 @@
     const FADE_OUT = 0.14;
     const FADE_IN = 0.22;
     const TRAIL_BUCKETS = 5;
-    const ALPHA_BUCKETS = 6;
     const TRAIL_ALPHA = 0.45;
-    const GHOST_ALPHA = 0.6;
     const TAU = Math.PI * 2;
 
     const TRAIL_COLORS = [];
     for ( let b = 0; b < TRAIL_BUCKETS; b++ ) {
         const a = TRAIL_ALPHA * Math.pow( ( b + 1 ) / TRAIL_BUCKETS, 1.7 );
         TRAIL_COLORS.push( "rgba(99,135,167," + a.toFixed( 3 ) + ")" );
-    }
-
-    const POLE_COLORS = [];
-    const BOB_COLORS = [];
-    for ( let b = 0; b < ALPHA_BUCKETS; b++ ) {
-        const a = ( ( b + 1 ) / ALPHA_BUCKETS ) * GHOST_ALPHA;
-        POLE_COLORS.push( "rgba(99,135,167," + a.toFixed( 3 ) + ")" );
-        BOB_COLORS.push( "rgba(140,188,229," + Math.min( 1, a + 0.15 ).toFixed( 3 ) + ")" );
     }
 
     let inited = false;
@@ -52,10 +42,6 @@
     let donesBuf = null;
     let prevDone = null;
     let alphas = null;
-    let gx = null;
-    let gy = null;
-    let gtx = null;
-    let gty = null;
     let trailLen = 0;
     let trailPts = null;
     let trailHead = null;
@@ -97,9 +83,10 @@
 
     function addDrive( svg ) {
         if( !svg ) return;
-        const rotate = Array.prototype.slice.call( svg.querySelectorAll( ".pole, .top-circle" ) );
+        const rotate = Array.prototype.slice.call( svg.querySelectorAll( ".pole" ) );
+        const bob = Array.prototype.slice.call( svg.querySelectorAll( ".top-circle" ) );
         const slide = Array.prototype.slice.call( svg.querySelectorAll( ".slider" ) );
-        if( !rotate.length && !slide.length ) return;
+        if( !rotate.length && !bob.length && !slide.length ) return;
         let ox = 0;
         let oy = 0;
         const originEl = svg.querySelector( ".pole[transform-origin], .top-circle[transform-origin]" );
@@ -113,8 +100,9 @@
             }
         }
         for( let i = 0; i < rotate.length; i++ ) setOrigin( rotate[ i ], ox, oy );
+        for( let i = 0; i < bob.length; i++ ) setOrigin( bob[ i ], ox, oy );
         for( let i = 0; i < slide.length; i++ ) setOrigin( slide[ i ], ox, oy );
-        drives.push( { rotate: rotate, slide: slide } );
+        drives.push( { rotate: rotate, bob: bob, slide: slide } );
     }
 
     function buildRuler() {
@@ -156,10 +144,6 @@
         donesBuf = new Uint8Array( count );
         prevDone = new Uint8Array( count );
         alphas = new Float32Array( count );
-        gx = new Float32Array( count );
-        gy = new Float32Array( count );
-        gtx = new Float32Array( count );
-        gty = new Float32Array( count );
         trailPts = new Float32Array( count * len * 2 );
         trailHead = new Uint16Array( count );
         trailCount = new Uint16Array( count );
@@ -191,25 +175,10 @@
 
     function layout() {
         if( !canvas || !stageSvg ) return;
-        const rect = stageSvg.getBoundingClientRect();
-        if( !rect.width || !rect.height ) return;
-        let left = rect.left;
-        let top = rect.top;
-        const parent = canvas.offsetParent;
-        if( parent ) {
-            const pr = parent.getBoundingClientRect();
-            left = rect.left - pr.left - parent.clientLeft;
-            top = rect.top - pr.top - parent.clientTop;
-        }
-        const w = Math.round( rect.width );
-        const h = Math.round( rect.height );
+        const w = Math.round( canvas.clientWidth );
+        const h = Math.round( canvas.clientHeight );
+        if( !w || !h ) return;
         const ratio = typeof window !== "undefined" && window.devicePixelRatio ? window.devicePixelRatio : 1;
-        if( canvas.style.position !== "absolute" ) canvas.style.position = "absolute";
-        canvas.style.left = left + "px";
-        canvas.style.top = top + "px";
-        canvas.style.width = w + "px";
-        canvas.style.height = h + "px";
-        canvas.style.pointerEvents = "none";
         const bw = Math.max( 1, Math.round( w * ratio ) );
         const bh = Math.max( 1, Math.round( h * ratio ) );
         if( canvas.width !== bw || canvas.height !== bh ) {
@@ -223,34 +192,22 @@
 
     function draw() {
         if( !ctx || !stageSvg || !inited ) return;
-        const rect = stageSvg.getBoundingClientRect();
-        if( !rect.width || !rect.height ) return;
-        if( Math.round( rect.width ) !== cssW || Math.round( rect.height ) !== cssH ) layout();
+        if( canvas.clientWidth !== cssW || canvas.clientHeight !== cssH ) layout();
+        if( !cssW || !cssH ) return;
         const ctm = stageSvg.getScreenCTM();
         if( !ctm ) return;
         const crect = canvas.getBoundingClientRect();
-        const ax = ctm.a;
-        const ay = ctm.d;
-        const ox = ctm.e - crect.left;
-        const oy = ctm.f - crect.top;
+        const scaleX = crect.width / cssW || 1;
+        const scaleY = crect.height / cssH || 1;
+        const ax = ctm.a / scaleX;
+        const ay = ctm.d / scaleY;
+        const ox = ( ctm.e - crect.left ) / scaleX;
+        const oy = ( ctm.f - crect.top ) / scaleY;
         const count = nAgents;
         const hero = heroIdx;
         ctx.setTransform( dpr, 0, 0, dpr, 0, 0 );
         ctx.clearRect( 0, 0, cssW, cssH );
         if( count < 2 ) return;
-        const bobU = count <= 32 ? 5 : count <= 256 ? 3.5 : 2.5;
-        const poleU = count <= 256 ? 1.4 : 1;
-        const bobR = bobU * ax;
-        const poleW = Math.max( 0.7, poleU * ax );
-        for( let i = 0; i < count; i++ ) {
-            if( i === hero || alphas[ i ] <= 0 ) continue;
-            const u = obsBuf[ i * 4 ] * UNIT;
-            const th = obsBuf[ i * 4 + 2 ];
-            gx[ i ] = ox + ax * u;
-            gy[ i ] = oy;
-            gtx[ i ] = ox + ax * ( u + POLE_LEN * Math.sin( th ) );
-            gty[ i ] = oy + ay * ( -POLE_LEN * Math.cos( th ) );
-        }
         if( trailsOn && trailLen > 1 ) {
             const len = trailLen;
             ctx.lineCap = "round";
@@ -288,40 +245,115 @@
                 }
             }
         }
-        ctx.lineCap = "round";
-        for( let b = 0; b < ALPHA_BUCKETS; b++ ) {
-            let any = false;
-            ctx.beginPath();
-            for( let i = 0; i < count; i++ ) {
-                if( i === hero || alphas[ i ] <= 0 ) continue;
-                let bi = ( alphas[ i ] * ALPHA_BUCKETS ) | 0;
-                if( bi > ALPHA_BUCKETS - 1 ) bi = ALPHA_BUCKETS - 1;
-                if( bi !== b ) continue;
-                ctx.moveTo( gx[ i ], gy[ i ] );
-                ctx.lineTo( gtx[ i ], gty[ i ] );
-                any = true;
-            }
-            if( any ) {
-                ctx.strokeStyle = POLE_COLORS[ b ];
-                ctx.lineWidth = poleW;
-                ctx.stroke();
-            }
-            any = false;
-            ctx.beginPath();
-            for( let i = 0; i < count; i++ ) {
-                if( i === hero || alphas[ i ] <= 0 ) continue;
-                let bi = ( alphas[ i ] * ALPHA_BUCKETS ) | 0;
-                if( bi > ALPHA_BUCKETS - 1 ) bi = ALPHA_BUCKETS - 1;
-                if( bi !== b ) continue;
-                ctx.moveTo( gtx[ i ] + bobR, gty[ i ] );
-                ctx.arc( gtx[ i ], gty[ i ], bobR, 0, TAU );
-                any = true;
-            }
-            if( any ) {
-                ctx.fillStyle = BOB_COLORS[ b ];
-                ctx.fill();
-            }
+        for( let i = 0; i < count; i++ ) {
+            if( i === hero || alphas[ i ] <= 0 ) continue;
+            drawAgent( i, ox, oy, ax, ay, count > 256 );
         }
+    }
+
+    function roundedRect( x, y, w, h, radius ) {
+        const r = Math.min( radius, w / 2, h / 2 );
+        ctx.beginPath();
+        ctx.moveTo( x + r, y );
+        ctx.arcTo( x + w, y, x + w, y + h, r );
+        ctx.arcTo( x + w, y + h, x, y + h, r );
+        ctx.arcTo( x, y + h, x, y, r );
+        ctx.arcTo( x, y, x + w, y, r );
+        ctx.closePath();
+    }
+
+    function drawWheel( x, y, radius, detailed ) {
+        ctx.beginPath();
+        ctx.arc( x, y, radius, 0, TAU );
+        ctx.fillStyle = "#2E3C56";
+        ctx.fill();
+        ctx.strokeStyle = "#172033";
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc( x, y, radius * 0.58, 0, TAU );
+        ctx.fillStyle = "#42577D";
+        ctx.fill();
+        if( detailed ) {
+            ctx.beginPath();
+            ctx.arc( x, y, radius * 0.2, 0, TAU );
+            ctx.fillStyle = "#111827";
+            ctx.fill();
+        }
+    }
+
+    function drawAgent( index, ox, oy, ax, ay, simplified ) {
+        const offset = index * 4;
+        const cartX = ox + ax * obsBuf[ offset ] * UNIT;
+        const theta = obsBuf[ offset + 2 ];
+        ctx.save();
+        ctx.translate( cartX, oy );
+        ctx.scale( ax, ay );
+        ctx.globalAlpha = alphas[ index ] * ( simplified ? 0.24 : 0.38 );
+
+        ctx.save();
+        ctx.rotate( theta );
+        roundedRect( -2.5, -65, 5, 65, 1.2 );
+        ctx.fillStyle = "#6387A7";
+        ctx.fill();
+        roundedRect( -1.2, -64, 2.1, 62, 0.7 );
+        ctx.fillStyle = "#DDECFB";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc( 0, -65, 10, 0, TAU );
+        ctx.fillStyle = "#8CBCE5";
+        ctx.fill();
+        ctx.strokeStyle = "#6387A7";
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+        if( !simplified ) {
+            ctx.beginPath();
+            ctx.arc( 3, -68, 1.7, 0, TAU );
+            ctx.fillStyle = "rgba(255,255,255,0.8)";
+            ctx.fill();
+        }
+        ctx.restore();
+
+        roundedRect( -13, -5.25, 26, 10.5, 2.75 );
+        ctx.fillStyle = "#2D5F8A";
+        ctx.fill();
+        ctx.strokeStyle = "#172033";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        roundedRect( -11.5, -3.7, 23, 7.4, 1.5 );
+        ctx.fillStyle = "#4D8EC9";
+        ctx.fill();
+
+        drawWheel( -11, -7.5, 5, !simplified );
+        drawWheel( 11, -7.5, 5, !simplified );
+        drawWheel( -11, 7.5, 6.5, !simplified );
+        drawWheel( 11, 7.5, 6.5, !simplified );
+
+        ctx.lineCap = "round";
+        for( let sign = -1; sign <= 1; sign += 2 ) {
+            ctx.save();
+            ctx.rotate( sign * 34.1 * Math.PI / 180 );
+            roundedRect( -15, -2.5, 30, 5, 1.25 );
+            ctx.fillStyle = "#788EA8";
+            ctx.fill();
+            ctx.strokeStyle = "#172033";
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+            if( !simplified ) {
+                ctx.fillStyle = "#92A9C4";
+                ctx.fillRect( -14, -2.25, 28, 1.2 );
+            }
+            ctx.restore();
+        }
+
+        ctx.beginPath();
+        ctx.arc( 0, 0, 4, 0, TAU );
+        ctx.fillStyle = "#A8D3FF";
+        ctx.fill();
+        ctx.strokeStyle = "#172033";
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+        ctx.restore();
     }
 
     function scheduleDraw() {
@@ -415,6 +447,7 @@
         const turn = move + " rotate(" + deg + "deg)";
         for( let d = 0; d < drives.length; d++ ) {
             applyAll( drives[ d ].rotate, turn );
+            applyAll( drives[ d ].bob, turn + " translateY(-65px)" );
             applyAll( drives[ d ].slide, move );
         }
     }
